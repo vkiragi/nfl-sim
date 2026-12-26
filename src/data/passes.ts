@@ -228,7 +228,7 @@ export const PASSES: OffPlay[] = [
     tag: 'Fake it, wait, and throw it a mile.',
     why: 'Extra blockers stay in and only a few receivers go out. A strong run fake pulls the safety up, and the receiver runs right past him.',
     counter: 'A safety who stays deep no matter what he sees.',
-    spec: { formation: 'ace', vs: 'cover1', block: 'pass', los: 45, qb: [[1, -4.4], [0.4, -9.4]], run: { by: 'RB', path: [[0.8, -5], [2.4, -2.4], [2.8, -1]], fake: true }, routes: { Z: R.abs('post', [[0, 14], [-13, 42]]), X: R.dig(14) }, throw: { to: 'Z', at: 2.85 }, bait: { FS: { pt: [-4, 13], until: 3.3 }, M: { pt: [1, 1.5], until: 1.6 }, W: { pt: [-2, 2], until: 1.6 } }, gain: 38 },
+    spec: { formation: 'ace', vs: 'cover1', block: 'pass', los: 52, qb: [[1, -4.4], [0.4, -9.4]], run: { by: 'RB', path: [[0.8, -5], [2.4, -2.4], [2.8, -1]], fake: true }, routes: { Z: R.abs('post', [[0, 14], [-13, 42]]), X: R.dig(14) }, throw: { to: 'Z', at: 2.85 }, bait: { FS: { pt: [-4, 13], until: 3.3 }, M: { pt: [1, 1.5], until: 1.6 }, W: { pt: [-2, 2], until: 1.6 } }, gain: 38 },
     beats: [
       { at: 'presnap', title: 'Heavy look', text: 'Two tight ends on the field usually means a run is coming.', focus: ['TE', 'H'] },
       { at: 'handoff', title: 'Sell it', text: 'Seven blockers stay in, so the quarterback will have time.', focus: ['QB', 'RB'] },

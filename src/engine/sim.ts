@@ -122,6 +122,11 @@ function blockPlan(spec: OffSpec, callId: string, start: Record<PlayerId, Spot>,
   }
   pairs.sort((a, b) => a[0] - b[0])
   for (const [, b, d] of pairs) if (!plan[b] && !taken.has(d)) { plan[b] = d; taken.add(d) }
+  // Neighbouring linemen never cross paths to reach each other's man.
+  for (let n = 0; n < 4; n++) for (let i = 0; i < 4; i++) {
+    const a = OL[i], b = OL[i + 1], da = plan[a], db = plan[b]
+    if (da && db && !spec.pulls?.[a] && !spec.pulls?.[b] && !spec.assign?.[a] && !spec.assign?.[b] && start[da].x > start[db].x) { plan[a] = db; plan[b] = da }
+  }
   // Spare blockers double-team the closest lineman.
   for (const [, b, d] of pairs) if (!plan[b]) plan[b] = d
   return plan

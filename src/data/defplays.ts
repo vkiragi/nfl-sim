@@ -180,7 +180,7 @@ export const DEFPLAYS: DefPlay[] = [
       { at: 'presnap', title: 'Loaded box', text: 'The area near the line is called the box. Eight defenders here is a sign they expect a run.', focus: ['W', 'M', 'N', 'SS'] },
       { at: 'snap+0.3', title: 'Shoot the gap', text: 'The middle linebacker does not wait. He runs through the first opening he sees.', focus: ['M'] },
       { at: 'handoff', title: 'Too many to block', text: 'The offense has a blocker for nearly everyone, but not for him.', focus: ['M', 'RB'] },
-      { at: 'end', title: 'Stuffed', text: 'Losing yards on first down makes the next two much harder.', focus: ['M', 'RB'] },
+      { at: 'end', title: 'Stuffed', text: 'A run that goes nowhere on first down makes the next two downs much harder.', focus: ['M', 'RB'] },
     ],
   },
   {

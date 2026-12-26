@@ -152,7 +152,7 @@ export const RUNS: OffPlay[] = [
     tag: 'The quarterback is the runner, so everyone else can block.',
     why: 'On most runs the quarterback hands off and watches. When he keeps it, the running back becomes a blocker, and the defense is suddenly a man short.',
     counter: 'A defender assigned to watch the quarterback on every snap, called a spy.',
-    spec: { formation: 'heavy', vs: 'cover1', block: 'gap', dir: 1, qbRun: true, spots: { RB: [2.2, -5.3] }, assign: { RB: 'E2' }, qb: [[1.6, -4.4], [3.6, -2], [4.7, 0.8], [5.2, 5]], pulls: { LG: { via: [[-0.5, -2.4], [3.8, -1.8]], to: 'M' } }, bait: { E2: { pt: [6.2, -0.6], until: 1.5 } }, gain: 3 },
+    spec: { formation: 'heavy', vs: 'cover1', block: 'gap', dir: 1, qbRun: true, spots: { RB: [2.2, -5.3] }, assign: { RB: 'E2' }, qb: [[1.6, -4.4], [3.6, -2], [4.7, 0.8], [5.2, 5]], pulls: { LG: { via: [[-0.5, -2.4], [3.8, -1.8]], to: 'M' } }, bait: { E2: { pt: [6.2, -0.6], until: 1.5 }, M: { pt: [1.4, 3.6], until: 1.3 }, W: { pt: [-1.6, 4.2], until: 1.4 } }, gain: 3 },
     beats: [
       { at: 'presnap', title: 'A mobile quarterback', text: 'This call suits a big or fast quarterback. It shows up often near the goal line.', focus: ['QB'] },
       { at: 'snap+0.35', title: 'No handoff', text: 'The quarterback keeps the ball. The running back goes ahead to block the defensive end.', focus: ['QB', 'RB'] },
