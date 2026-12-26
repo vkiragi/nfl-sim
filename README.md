@@ -12,6 +12,11 @@ npm test         # engine and content checks
 npm run build    # type-checks, then writes one self-contained dist/index.html
 ```
 
+## Deploy
+
+Every push to `main` runs the tests, builds the app and deploys it to <https://vkiragi.github.io/nfl-sim/>
+(`.github/workflows/deploy.yml`). In the repository settings, Pages must have its source set to "GitHub Actions".
+
 ## How it works
 
 - `src/engine/sim.ts` is a deterministic simulator. It runs a play at 30 frames a second (blocking, routes, man and
