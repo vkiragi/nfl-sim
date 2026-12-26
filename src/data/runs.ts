@@ -139,7 +139,7 @@ export const RUNS: OffPlay[] = [
     tag: 'Pretend to pass, then hand it off late.',
     why: 'Linemen stand up as if to pass-block. The rushers charge upfield and the linebackers back away, which leaves the middle empty.',
     counter: 'Linebackers who wait an extra beat, and rushers who keep to their lanes.',
-    spec: { formation: 'spread', vs: 'cover2', block: 'zone', dir: -1, spots: {}, qb: [[-0.3, -6]], routes: { X: R.go(), Z: R.go(), H: R.seam(), TE: R.seam() }, run: { by: 'RB', delay: 0.55, path: [[0.6, -5.6], [-0.6, -2], [-1, 1.5], [0, 6]] }, bait: { W: { pt: [-7, 8], until: 1.5 }, M: { pt: [2, 9], until: 1.5 } }, gain: 8 },
+    spec: { formation: 'spread', vs: 'cover2', block: 'zone', dir: -1, assign: { LT: 'E1', LG: 'T1', C: 'M', RG: 'T2', RT: 'E2' }, qb: [[-0.3, -6]], routes: { X: R.go(), Z: R.go(), H: R.seam(), TE: R.seam() }, run: { by: 'RB', delay: 0.55, path: [[0.6, -5.6], [-0.6, -2], [-1, 1.5], [0, 6]] }, bait: { W: { pt: [-7, 8], until: 1.5 }, M: { pt: [2, 9], until: 1.5 } }, gain: 8 },
     beats: [
       { at: 'presnap', title: 'Looks like a pass', text: 'Four players are spread wide. On a long down, the defense is expecting a throw.', focus: ['X', 'H', 'TE', 'Z'] },
       { at: 'snap+0.3', title: 'Everyone sells it', text: 'Receivers sprint deep and the quarterback drops back. The linebackers retreat to cover.', focus: ['W', 'M', 'QB'] },
@@ -152,10 +152,10 @@ export const RUNS: OffPlay[] = [
     tag: 'The quarterback is the runner, so everyone else can block.',
     why: 'On most runs the quarterback hands off and watches. When he keeps it, the running back becomes a blocker, and the defense is suddenly a man short.',
     counter: 'A defender assigned to watch the quarterback on every snap, called a spy.',
-    spec: { formation: 'heavy', vs: 'cover1', block: 'gap', dir: 1, qbRun: true, spots: { RB: [2.2, -5.3] }, assign: { RB: 'E2' }, qb: [[1.6, -4.4], [3.6, -2], [4.7, 0.8], [5.2, 5]], pulls: { LG: { via: [[-0.5, -2.4], [3.8, -1.8]], to: 'M' } }, bait: { E2: { pt: [6.2, -0.6], until: 1.5 }, M: { pt: [1.4, 3.6], until: 1.3 }, W: { pt: [-1.6, 4.2], until: 1.4 } }, gain: 3 },
+    spec: { formation: 'heavy', vs: 'cover1', block: 'gap', dir: 1, qbRun: true, spots: { RB: [2.2, -5.3] }, assign: { TE: 'E2', RB: 'M' }, qb: [[1.6, -4.4], [3.6, -2], [4.7, 0.8], [5.2, 5]], pulls: { LG: { via: [[-0.5, -2.4], [3.8, -1.8]], to: 'W' } }, bait: { E2: { pt: [6.2, -0.6], until: 1.5 }, M: { pt: [1.4, 3.6], until: 1.3 }, W: { pt: [-1.6, 4.2], until: 1.4 } }, gain: 3 },
     beats: [
       { at: 'presnap', title: 'A mobile quarterback', text: 'This call suits a big or fast quarterback. It shows up often near the goal line.', focus: ['QB'] },
-      { at: 'snap+0.35', title: 'No handoff', text: 'The quarterback keeps the ball. The running back goes ahead to block the defensive end.', focus: ['QB', 'RB'] },
+      { at: 'snap+0.35', title: 'No handoff', text: 'The quarterback keeps the ball. The running back goes ahead as a lead blocker.', focus: ['QB', 'RB'] },
       { at: 'snap+0.9', title: 'The guard pulls', text: 'Just like regular Power, the left guard leads through the hole.', focus: ['LG'] },
       { at: 'snap+1.5', title: 'One extra blocker', text: 'Eleven against eleven, with nobody standing around. That is the math that makes quarterback runs work.', focus: ['QB'] },
     ],

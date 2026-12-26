@@ -2,17 +2,14 @@ import { alignDefense, offenseSpots, pathOf } from '../engine/sim'
 import { ALL, DEF, OFF, isOff } from '../engine/types'
 import type { OffSpec, PlayerId, Sim, V } from '../engine/types'
 
-export interface Kit { jersey: string; helmet: string }
-export interface Look { off: Kit; def: Kit; endzone: string; word: string }
+export const RED = '#c4122f', BLUE = '#123a8c'
 export interface Scene {
   sim: Sim
   spec: OffSpec
-  look: Look
   t: number
   focus: PlayerId[]
   selected: PlayerId | null
   lines: boolean
-  labels: boolean
   /** Share of the height kept clear at the bottom, for text laid over the field. */
   lift?: number
 }
@@ -47,6 +44,24 @@ export function frameAt(sim: Sim, t: number) {
   return { i, k, at, ball: [0, 1, 2].map(n => a.ball[n] + (b.ball[n] - a.ball[n]) * k), holder: a.holder }
 }
 
+/** Widens the crowded middle a little so linemen don't sit on top of each other. */
+const wide = (x: number) => { const a = Math.abs(x); return Math.sign(x) * (a < 6 ? a * 1.3 : 7.8 + (a - 6) * ((HALF - 7.8) / (HALF - 6))) }
+
+const radius = (s: number) => Math.max(9.5, 0.92 * s)
+
+/** Screen position of every player, nudged apart so no circle hides another. */
+function spread(sim: Sim, t: number, v: ReturnType<typeof view>): V[] {
+  const f = frameAt(sim, t), gap = radius(v.s) * 1.92
+  const p = ALL.map((_, n) => { const q = f.at(n); return { x: v.X(q.x), y: v.Y(q.y) } })
+  for (let k = 0; k < 12; k++) for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
+    const dx = p[j].x - p[i].x, dy = p[j].y - p[i].y, d = Math.hypot(dx, dy)
+    if (d >= gap) continue
+    const m = (gap - d) * 0.25, ux = d > 0.5 ? dx / d : 0, uy = d > 0.5 ? dy / d : 1
+    p[i].x -= ux * m; p[i].y -= uy * m; p[j].x += ux * m; p[j].y += uy * m
+  }
+  return p
+}
+
 function view(w: number, h: number, sim: Sim, t: number, lift = 0.31) {
   const phone = w < 560
   const s = w / (phone ? 46.5 : 58)
@@ -57,13 +72,13 @@ function view(w: number, h: number, sim: Sim, t: number, lift = 0.31) {
   const tall = h / s
   // Keep the backfield in view at the snap, then follow the ball upfield.
   const bottom = -Math.min(lift > 0.31 ? 99 : 12, tall * lift) + Math.max(0, cy - tall * 0.12)
-  return { s, X: (x: number) => w / 2 + (x - cx) * s, Y: (y: number) => h - (y - bottom) * s, ux: (px: number) => (px - w / 2) / s + cx, uy: (py: number) => (h - py) / s + bottom }
+  return { s, X: (x: number) => w / 2 + (wide(x) - cx) * s, Y: (y: number) => h - (y - bottom) * s, uy: (py: number) => (h - py) / s + bottom }
 }
 
 export function pick(px: number, py: number, w: number, h: number, sim: Sim, t: number): PlayerId | null {
-  const v = view(w, h, sim, t), f = frameAt(sim, t)
-  let best: PlayerId | null = null, d = Math.max(1.5, 22 / v.s)
-  ALL.forEach((id, n) => { const p = f.at(n), r = Math.hypot(p.x - v.ux(px), p.y - v.uy(py)); if (r < d) { d = r; best = id } })
+  const v = view(w, h, sim, t), p = spread(sim, t, v)
+  let best: PlayerId | null = null, d = Math.max(24, radius(v.s) * 1.5)
+  ALL.forEach((id, n) => { const r = Math.hypot(p[n].x - px, p[n].y - py); if (r < d) { d = r; best = id } })
   return best
 }
 
@@ -86,7 +101,7 @@ function turf() {
 const FONT = '"Barlow Condensed","Arial Narrow",sans-serif'
 
 export function draw(g: CanvasRenderingContext2D, w: number, h: number, sc: Scene) {
-  const { sim, look, t } = sc
+  const { sim, t } = sc
   const v = view(w, h, sim, t, sc.lift), { s, X, Y } = v
   const los = sim.los
   const top = v.uy(0), bot = v.uy(h)
@@ -102,11 +117,11 @@ export function draw(g: CanvasRenderingContext2D, w: number, h: number, sc: Scen
   // End zones
   for (const [from, up] of [[100, true], [-10, false]] as const) {
     if (from - los > top || from + 10 - los < bot) continue
-    g.fillStyle = look.endzone; g.globalAlpha = 0.88
+    g.fillStyle = up ? BLUE : RED; g.globalAlpha = 0.88
     g.fillRect(X(-HALF), Y(from + 10 - los), HALF * 2 * s, 10 * s); g.globalAlpha = 1
     g.save(); g.translate(X(0), Y(from + 5 - los)); if (!up) g.rotate(Math.PI)
     g.fillStyle = 'rgba(255,255,255,.92)'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = `700 ${6.4 * s}px ${FONT}`; g.fillText(look.word.toUpperCase(), 0, 0.3 * s, 46 * s); g.restore()
+    g.font = `700 ${6.4 * s}px ${FONT}`; g.fillText(up ? 'DEFENSE' : 'OFFENSE', 0, 0.3 * s, 46 * s); g.restore()
   }
   g.save()
   const pat = g.createPattern(turf(), 'repeat')!
@@ -158,72 +173,37 @@ export function draw(g: CanvasRenderingContext2D, w: number, h: number, sc: Scen
     g.globalAlpha = 1
   }
 
-  // Focus rings under the players
-  ALL.forEach((id, n) => {
-    if (!focus.has(id)) return
-    const p = f.at(n)
-    g.fillStyle = 'rgba(255,225,74,.28)'; g.strokeStyle = '#ffe14a'; g.lineWidth = Math.max(1.5, 0.16 * s)
-    g.beginPath(); g.arc(X(p.x), Y(p.y), 1.35 * s, 0, 7); g.fill(); g.stroke()
-  })
-
-  // Players
-  const back = frameAt(sim, t - 0.12), fwd = frameAt(sim, t + 0.12)
-  ALL.forEach((id, n) => {
-    const p = f.at(n), a = back.at(n), b = fwd.at(n)
-    const dx = b.x - a.x, dy = b.y - a.y, moving = Math.hypot(dx, dy) > 0.25
-    const ang = moving ? Math.atan2(dx, dy) : isOff(id) ? 0 : Math.PI
-    player(g, X(p.x), Y(p.y), s, ang, isOff(id) ? look.off : look.def, moving ? Math.sin(t * 17 + n) : 0)
-  })
-
-  // Ball
-  const [bx, by, bz] = f.ball
-  const px = X(bx), py = Y(by)
-  if (!f.holder) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(px + bz * 0.25 * s, py + bz * 0.12 * s, 0.5 * s, 0.3 * s, 0, 0, 7); g.fill() }
-  const r = (0.5 + Math.min(bz, 7) * 0.05) * s
-  g.save(); g.translate(px, py - bz * 0.22 * s)
-  const n1 = frameAt(sim, t + 0.05).ball
-  g.rotate(Math.atan2(-(n1[1] - by), n1[0] - bx || 0.001))
-  g.fillStyle = '#7a3b17'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, 0.09 * s)
-  g.beginPath(); g.ellipse(0, 0, r * 1.15, r * 0.72, 0, 0, 7); g.fill(); g.stroke()
-  g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(r * 0.45, 0); g.stroke(); g.restore()
-
-  // Labels
-  if (sc.labels) {
-    const size = Math.max(10, Math.min(15, 1.05 * s))
-    g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
-    ALL.forEach((id, n) => {
-      // Linemen are packed together once the play starts, so only name the ones that matter.
-      if (t > 0.3 && n > 0 && n < 6 && !focus.has(id)) return
-      const p = f.at(n), y = Y(p.y) + (isOff(id) ? 1 : -1) * (0.95 * s + size * 0.55)
-      g.lineWidth = 3; g.strokeStyle = 'rgba(6,28,12,.85)'; g.strokeText(sim.start[id].label, X(p.x), y)
-      g.fillStyle = focus.has(id) ? '#ffe14a' : '#fff'; g.fillText(sim.start[id].label, X(p.x), y)
-    })
-  }
-
   // Stadium light falling off toward the edges
   const lg = g.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.35, w / 2, h * 0.55, Math.max(w, h) * 0.75)
   lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,18,8,.38)')
   g.fillStyle = lg; g.fillRect(0, 0, w, h)
-}
 
-function player(g: CanvasRenderingContext2D, x: number, y: number, s: number, ang: number, k: Kit, stride: number) {
-  const u = s * 0.98
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 0.22 * u, y + 0.26 * u, 0.86 * u, 0.66 * u, 0, 0, 7); g.fill()
-  g.save(); g.translate(x, y); g.rotate(ang)
-  // Cleats, swinging with the stride
-  g.fillStyle = '#e9e9e9'
-  g.fillRect(-0.36 * u, -0.28 * u - stride * 0.42 * u, 0.24 * u, 0.55 * u); g.fillRect(0.12 * u, -0.28 * u + stride * 0.42 * u, 0.24 * u, 0.55 * u)
-  // Arms and shoulder pads
-  g.fillStyle = k.jersey; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(0.8, 0.07 * u)
-  g.beginPath(); g.ellipse(-0.72 * u, -0.22 * u + stride * 0.2 * u, 0.2 * u, 0.36 * u, 0.25, 0, 7); g.ellipse(0.72 * u, -0.22 * u - stride * 0.2 * u, 0.2 * u, 0.36 * u, -0.25, 0, 7); g.fill()
-  g.beginPath(); g.ellipse(0, 0, 0.84 * u, 0.44 * u, 0, 0, 7); g.fill(); g.stroke()
-  // Helmet with a center stripe and facemask
-  g.fillStyle = k.helmet; g.strokeStyle = 'rgba(0,0,0,.45)'
-  g.beginPath(); g.arc(0, -0.06 * u, 0.39 * u, 0, 7); g.fill(); g.stroke()
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(-0.05 * u, -0.42 * u, 0.1 * u, 0.7 * u)
-  g.strokeStyle = 'rgba(30,30,30,.8)'; g.lineWidth = Math.max(1, 0.09 * u)
-  g.beginPath(); g.arc(0, -0.1 * u, 0.44 * u, -2.3, -0.84); g.stroke()
-  g.restore()
+  // Players: labeled circles
+  const at = spread(sim, t, v), r = radius(s)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  const order = ALL.map((id, n) => ({ id, n })).sort((a, b) => Number(focus.has(a.id)) - Number(focus.has(b.id)))
+  for (const { id, n } of order) {
+    const { x, y } = at[n], on = focus.has(id), label = sim.start[id].label
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x + r * 0.12, y + r * 0.2, r, 0, 7); g.fill()
+    if (on) { g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(x, y, r + Math.max(3, r * 0.26), 0, 7); g.fill() }
+    g.fillStyle = isOff(id) ? RED : BLUE; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.2, r * 0.12)
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke()
+    g.fillStyle = '#fff'; g.font = `700 ${r * (label.length > 2 ? 0.95 : 1.18)}px ${FONT}`
+    g.fillText(label, x, y + r * 0.06)
+  }
+
+  // Ball: tucked against whoever has it, otherwise in flight with a shadow
+  const [bx, by, bz] = f.ball
+  const h2 = f.holder ? at[ALL.indexOf(f.holder)] : t < 0 ? at[ALL.indexOf('C')] : null
+  const px = h2 ? h2.x + r * 0.8 : X(bx), py = h2 ? h2.y - r * 0.75 : Y(by)
+  if (!h2) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(px + bz * 0.25 * s, py + bz * 0.12 * s, 0.5 * s, 0.3 * s, 0, 0, 7); g.fill() }
+  const br = r * (0.52 + Math.min(bz, 7) * 0.05)
+  g.save(); g.translate(px, h2 ? py : py - bz * 0.22 * s)
+  const n1 = frameAt(sim, t + 0.05).ball
+  g.rotate(h2 ? -0.7 : Math.atan2(-(n1[1] - by), n1[0] - bx || 0.001))
+  g.fillStyle = '#7a3b17'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, br * 0.17)
+  g.beginPath(); g.ellipse(0, 0, br * 1.2, br * 0.75, 0, 0, 7); g.fill(); g.stroke()
+  g.beginPath(); g.moveTo(-br * 0.45, 0); g.lineTo(br * 0.45, 0); g.stroke(); g.restore()
 }
 
 /** Extends a "keep running" route a little so the arrow shows its direction. */

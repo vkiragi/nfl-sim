@@ -2,7 +2,7 @@ import { CALLS } from '../data/defense'
 import { FORMATIONS } from '../data/formations'
 import { ROUTE_INFO } from '../data/routes'
 import { ALL, DEF, OFF, isOff } from './types'
-import type { Assign, DefId, DefPlay, Frame, OffId, OffPlay, OffSpec, PlayerId, Sim, Spot, V } from './types'
+import type { Assign, DefId, DefPlay, Frame, OffId, OffSpec, PlayerId, Sim, Spot, V } from './types'
 
 const DT = 1 / 30
 const T0 = -1.6
@@ -17,7 +17,7 @@ interface Body {
   max: number; wp: number; stun: number; shed: number; engaged: boolean
 }
 interface Flight { from: V; to: V; t0: number; t1: number; h: number; kind: 'snap' | 'throw' | 'pitch' | 'loose'; who: PlayerId | null }
-interface Opts { spec: OffSpec; result?: DefPlay['result']; free?: DefId[]; wins?: DefPlay['wins']; callId?: string }
+export interface Opts { spec: OffSpec; result?: DefPlay['result']; free?: DefId[]; wins?: DefPlay['wins']; callId?: string; /** Free matchup: nothing is scripted, so the outcome is whatever the players produce. */ loose?: boolean }
 
 const isDL = (id: PlayerId) => id === 'E1' || id === 'E2' || id === 'T1' || id === 'T2'
 const topSpeed = (id: PlayerId) => {
@@ -209,7 +209,7 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
     }
     if (b.x > HALF - 4) sx = Math.min(sx, -0.25)
     if (b.x < -HALF + 4) sx = Math.max(sx, 0.25)
-    steer(b, { x: b.x + clamp(sx, -0.75, 0.75) * 5, y: b.y + 5 }, b.max * (b.y > spec.gain ? 0.92 : 1))
+    steer(b, { x: b.x + clamp(sx, -0.75, 0.75) * 5, y: b.y + 5 }, b.max * (b.y > (o.loose ? 12 : spec.gain) ? 0.92 : 1))
   }
 
   const reactAt = (id: DefId, t: number) => {
@@ -303,7 +303,7 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
           const c = carrier ?? 'QB'
           const cb = body[c], lead = clamp(dist(b, cb) / b.max, 0, 1.3)
           // Once the play has made its point, the defense closes a little faster so runs end naturally.
-          const late = cb.y > spec.gain && !result ? 1.12 : 1
+          const late = cb.y > (o.loose ? 12 : spec.gain) && !result ? 1.12 : 1
           steer(b, { x: cb.x + cb.vx * lead, y: cb.y + cb.vy * lead }, b.max * boost * late)
         }
         // Scripted finisher closes on the pass.
@@ -336,13 +336,13 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
         } else if (a.k === 'man') {
           const m = body[a.on]
           const open = spec.throw?.to === a.on && !result
-          const lag = open ? 0.34 : 0.12
+          const lag = open ? (o.loose ? 0.24 : 0.34) : o.loose ? 0.24 : 0.12
           const cushion = clamp(b.y - m.y, 0, open ? 1.2 : 0.9)
           const moving = Math.hypot(m.vx, m.vy) > 1 || t > 0.8
           if (m.y < 0.5 && !spec.routes?.[a.on]) steer(b, { x: m.x * 0.7, y: 4 }, 4, true)
           else if (!moving) steer(b, b, 0)
           else if (b.y - m.y > 3.2) steer(b, { x: m.x - m.vx * lag, y: b.y + (m.vy > 3 ? 3 : -3) }, clamp(m.vy, 2.5, 5.2))
-          else steer(b, { x: m.x - m.vx * lag, y: m.y + cushion - m.vy * lag * 0.6 }, b.max * (open ? 0.97 : 1.04), true)
+          else steer(b, { x: m.x - m.vx * lag, y: m.y + cushion - m.vy * lag * 0.6 }, b.max * (open || o.loose ? 0.97 : 1.04), true)
         } else {
           let threat: Body | null = null, best = Infinity
           for (const r of ['X', 'Z', 'H', 'TE', 'RB'] as OffId[]) {
@@ -393,6 +393,12 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
               events.breakup = t; outcome = 'incomplete'; tackler = result.by
               const dx = body[result.by].vx, dy = body[result.by].vy
               startFlight('loose', { x: ball[0] + dx * 0.35, y: ball[1] + dy * 0.35 + 1 }, t, 0.55, null, 0.6)
+            } else if (o.loose && separation < 1.5) {
+              const near = DEF.reduce((m, d) => (Math.hypot(body[d].x - ball[0], body[d].y - ball[1]) < Math.hypot(body[m].x - ball[0], body[m].y - ball[1]) ? d : m))
+              tackler = near
+              // A zone defender watching the quarterback can pick it off; a man defender usually just knocks it down.
+              if (separation < 0.5 && call.assign[near].k !== 'man') { holder = near; events.catch = t; events.int = t; outcome = 'int'; over = t + 0.9; carrier = null }
+              else { events.breakup = t; outcome = 'incomplete'; startFlight('loose', { x: ball[0] + body[near].vx * 0.35, y: ball[1] + body[near].vy * 0.35 + 1 }, t, 0.55, null, 0.6) }
             } else { holder = f.who; carrier = f.who; since = t; events.catch = t }
           } else over = t + 0.4
         }
@@ -423,8 +429,8 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
         for (const id of DEF) {
           const d = body[id]
           if (d.engaged || d.stun > t || dist(d, cb) > 0.95 || t < since + grace) continue
-          const enough = result ? true : cb.y >= spec.gain
-          if (!carrier && !result) continue
+          const enough = result || o.loose ? true : cb.y >= spec.gain
+          if (!carrier && !result && !o.loose) continue
           if (enough) { outcome = carrier ? 'tackle' : 'sack'; tackler = id; spotY = cb.y; events.end = t; over = t + 0.45; break }
           broken++; d.stun = t + 1; breaks.push({ id, t, x: cb.x, y: cb.y })
         }
@@ -444,7 +450,7 @@ function run(o: Opts, aim: { t: number; arrive: number; p: V } | null): Sim {
   }
 
   return {
-    t0: T0, dt: DT, frames, events, outcome, start, los, broken, breaks, separation, tackler,
+    t0: T0, dt: DT, frames, events, outcome, start, los, broken, breaks, separation, tackler, target: events.throw !== undefined ? spec.throw!.to : null,
     yards: outcome === 'incomplete' || outcome === 'int' ? 0 : Math.round(spotY),
     jobs: describeJobs(o, callId, plan, start),
   }
@@ -479,6 +485,7 @@ function describeJobs(o: Opts, callId: string, plan: Partial<Record<OffId, DefId
 
 /** Finds where the receiver will be when the ball gets there, by running the play once without the throw. */
 function solve(o: Opts): Sim {
+  if (o.loose) return solveLoose(o)
   const th = o.spec.throw
   if (!th || o.result?.type === 'sack') return run(o, null)
   const dry = run({ ...o, result: undefined }, null)
@@ -493,21 +500,49 @@ function solve(o: Opts): Sim {
   return run(o, { t: th.at, arrive, p: at(arrive, ri) })
 }
 
+/** Free matchup: the quarterback starts with his first choice, then looks for somebody open before the rush arrives. */
+function solveLoose(o: Opts): Sim {
+  const th = o.spec.throw
+  if (!th) return run(o, null)
+  const dry = run(o, null)
+  const frame = (t: number) => dry.frames[Math.min(dry.frames.length - 1, Math.max(0, Math.round((t - T0) / DT)))].p
+  const pos = (p: Float32Array, id: PlayerId): V => ({ x: p[ALL.indexOf(id) * 2], y: p[ALL.indexOf(id) * 2 + 1] })
+  const pressure = dry.outcome === 'sack' ? dry.events.end : Infinity
+  const call = CALLS[o.callId ?? o.spec.vs]
+  const look = (to: OffId, at: number) => {
+    const from = pos(frame(at), 'QB')
+    let arrive = at + 0.22
+    for (; arrive < Math.min(at + 3.2, pressure === Infinity ? 99 : pressure - DT); arrive += DT) {
+      const d = dist(from, pos(frame(arrive), to))
+      if (arrive - at >= Math.max(0.22, d / (d > 25 ? 19 : 21))) break
+    }
+    const f = frame(arrive), p = pos(f, to)
+    const room = Math.min(...DEF.map(id => dist(pos(f, id), p) - (call.assign[id].k === 'man' ? 0 : Math.max(0, arrive - at - 0.35) * 5)))
+    return { to, at, arrive, p, room: Math.abs(p.x) > HALF - 0.5 || p.y > 100 - (o.spec.los ?? 35) + 8 ? -1 : room }
+  }
+  // Routes are only readable once the pass gets there before the pocket breaks down.
+  const inTime = (l: { arrive: number }) => l.arrive < pressure - 2 * DT
+  const first = look(th.to, th.at)
+  let best = first
+  const fixed = !!o.spec.run && !o.spec.run.fake || Object.values(o.spec.routes ?? {}).some(r => r!.k === 'screen')
+  if (!(first.room >= 2 && first.at < pressure - 0.1) && !fixed) {
+    const others = (Object.keys(o.spec.routes ?? {}) as OffId[])
+    const looks = [-0.4, 0, 0.35, 0.7, 1].map(d => th.at + d).filter(t => t > 0.9 && t < pressure - 0.15 && (events(dry) === undefined || t > events(dry)! + 0.3))
+      .map(t => others.map(id => look(id, t)).filter(l => pressure === Infinity || inTime(l)).sort((a, b) => b.room - a.room)[0]).filter(Boolean)
+    const open = looks.find(l => l.room >= 2.2)
+    best = open ?? [...looks, first].sort((a, b) => b.room - a.room)[0]
+  }
+  return run({ ...o, spec: { ...o.spec, throw: { to: best.to, at: best.at } } }, { t: best.at, arrive: best.arrive, p: best.p })
+}
+const events = (s: Sim) => s.events.handoff
+
 const cache = new Map<string, Sim>()
-export function simulate(play: OffPlay | DefPlay, lookup: (id: string) => OffPlay, variantId?: string): Sim {
-  const key = `${play.id}/${variantId ?? ''}`
+export function simulate(key: string, o: Opts): Sim {
   const hit = cache.get(key)
   if (hit) return hit
-  const o = optsFor(play, lookup, variantId)
   const sim = solve(o)
   cache.set(key, sim)
   return sim
-}
-
-export function optsFor(play: OffPlay | DefPlay, lookup: (id: string) => OffPlay, variantId?: string): Opts {
-  if (play.cat === 'def') return { spec: { ...lookup(play.against).spec, ...play.over }, callId: play.call, result: play.result, free: play.free, wins: play.wins }
-  const v = play.variants?.find(x => x.id === variantId) ?? play.variants?.[0]
-  return { spec: { ...play.spec, ...v?.spec } }
 }
 
 /** Resolves "throw-0.3" style moments to seconds. */

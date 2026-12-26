@@ -1,9 +1,9 @@
 import { memo } from 'react'
 import { CALLS } from '../data/defense'
-import { optsOf } from '../data/plays'
+import { OFFPLAY, homeDefense, matchup } from '../data/plays'
 import { pathOf } from '../engine/sim'
 import type { Play, V } from '../engine/types'
-import { extend, lineup } from './field'
+import { BLUE, RED, extend, lineup } from './field'
 
 const Y = (y: number) => 21 - y
 const line = (p: V[]) => p.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${Y(q.y).toFixed(1)}`).join('')
@@ -20,8 +20,8 @@ function Arrow({ pts, color, stop, dash }: { pts: V[]; color: string; stop?: boo
 }
 
 /** Small diagram of a play, drawn from the same data the simulator uses. */
-export const PlayArt = memo(function PlayArt({ play, color }: { play: Play; color: string }) {
-  const o = optsOf(play)
+export const PlayArt = memo(function PlayArt({ play }: { play: Play }) {
+  const o = play.cat === 'def' ? matchup(OFFPLAY[play.against], play).opts : matchup(play, homeDefense(play)).opts
   const { off, def, OFF, DEF } = lineup(o.spec, o.callId ?? o.spec.vs)
   const isDef = play.cat === 'def'
   const call = CALLS[o.callId ?? o.spec.vs]
@@ -50,8 +50,8 @@ export const PlayArt = memo(function PlayArt({ play, color }: { play: Play; colo
         const r = o.spec.routes?.[id]
         return <Arrow key={id} pts={[off[id], ...extend(off[id], pts, r?.end !== 'sit', !!r)]} color={id === key ? '#ffe14a' : '#fff'} stop={r?.end === 'sit'} dash={o.spec.run?.fake && o.spec.run.by === id} />
       })}
-      {OFF.map(id => <circle key={id} cx={off[id].x} cy={Y(off[id].y)} r=".85" fill={isDef ? '#f4f4f4' : color} stroke="#fff" strokeWidth=".25" />)}
-      {DEF.map(id => <circle key={id} cx={def[id].x} cy={Y(def[id].y)} r=".85" fill={isDef ? color : '#20262b'} stroke="#fff" strokeOpacity={isDef ? 1 : 0.7} strokeWidth=".2" />)}
+      {OFF.map(id => <circle key={id} cx={off[id].x} cy={Y(off[id].y)} r="1" fill={RED} stroke="#fff" strokeWidth=".25" />)}
+      {DEF.map(id => <circle key={id} cx={def[id].x} cy={Y(def[id].y)} r="1" fill={BLUE} stroke="#fff" strokeOpacity={isDef ? 1 : 0.7} strokeWidth=".2" />)}
     </svg>
   )
 })

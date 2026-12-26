@@ -2,19 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CALLS } from '../data/defense'
 import { FORMATIONS } from '../data/formations'
 import { POSITIONS } from '../data/basics'
-import { beatsOf, optsOf, simOf } from '../data/plays'
-import type { Team } from '../data/teams'
+import { DEFPLAYS } from '../data/defplays'
+import { OFFENSE, matchup, scoreOf, variantsOf } from '../data/plays'
 import { whenToTime } from '../engine/sim'
-import type { Play, PlayerId, Sim } from '../engine/types'
+import type { DefPlay, OffPlay, PlayerId, Sim } from '../engine/types'
 import { Field } from './Field'
-import type { Look } from './field'
 import { load, save } from './store'
-
-const AWAY = { jersey: '#f3f4f2', helmet: '#59636b' }
-export const lookFor = (play: Play, team: Team | null): Look => {
-  const kit = { jersey: team?.color ?? '#C8102E', helmet: team?.accent ?? '#1c1c1c' }
-  return { off: play.cat === 'def' ? AWAY : kit, def: play.cat === 'def' ? kit : AWAY, endzone: kit.jersey, word: team?.name ?? 'Touchdown' }
-}
 
 export function resultText(sim: Sim): string {
   const y = sim.yards, yd = `${Math.abs(y)} yard${Math.abs(y) === 1 ? '' : 's'}`
@@ -33,12 +26,16 @@ const ICON = {
 }
 const Icon = ({ d }: { d: keyof typeof ICON }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={ICON[d]} fill="currentColor" /></svg>
 
-export function Viewer({ play, team }: { play: Play; team: Team | null }) {
-  const [variant, setVariant] = useState(play.cat !== 'def' ? play.variants?.[0].id : undefined)
-  const sim = useMemo(() => simOf(play, variant), [play, variant])
-  const spec = useMemo(() => optsOf(play, variant).spec, [play, variant])
-  const look = useMemo(() => lookFor(play, team), [play, team])
-  const beats = useMemo(() => beatsOf(play, variant).map(b => ({ ...b, t: whenToTime(sim, b.at) })), [play, variant, sim])
+const groups = <T extends { cat: string; kind: string }>(list: T[], key: (p: T) => string) => [...new Set(list.map(key))].map(k => ({ k, list: list.filter(p => key(p) === k) }))
+const OFF_GROUP: Record<string, string> = { run: 'Runs', rpo: 'Options', pass: 'Passes' }
+
+export function Viewer({ off, def, onChange }: { off: OffPlay; def: DefPlay; onChange: (off: string, def: string) => void }) {
+  const [picked, setVariant] = useState(off.variants?.[0].id)
+  const variants = variantsOf(off, def)
+  const variant = off.variants?.some(v => v.id === picked) ? picked : off.variants?.[0].id
+  const { sim, beats: raw, opts, mode } = useMemo(() => matchup(off, def, variant), [off, def, variant])
+  const spec = opts.spec
+  const beats = useMemo(() => raw.map(b => ({ ...b, t: whenToTime(sim, b.at) })), [raw, sim])
   const end = sim.t0 + (sim.frames.length - 1) * sim.dt
 
   const [t, setT] = useState(sim.t0)
@@ -89,22 +86,34 @@ export function Viewer({ play, team }: { play: Play; team: Team | null }) {
   }, [toggle, jump, cur])
 
   const label = selected && sim.start[selected].label
-  const call = CALLS[play.cat === 'def' ? play.call : spec.vs]
+  const call = CALLS[opts.callId ?? spec.vs]
   const formation = FORMATIONS[spec.formation]
   const main = done ? 'Watch again' : playing ? 'Pause' : t <= sim.t0 ? 'Snap the ball' : 'Continue'
 
   return (
     <div className="viewer">
       <div className="stage">
-        {play.cat !== 'def' && play.variants && (
-          <div className="variants" role="group" aria-label="What the defender does">
-            {play.variants.map(v => <button key={v.id} aria-pressed={v.id === variant} onClick={() => setVariant(v.id)}>{v.label}</button>)}
+        <div className="pickers">
+          <label className="pick off">Offense
+            <select id="pick-offense" value={off.id} onChange={e => onChange(e.target.value, def.id)}>
+              {groups(OFFENSE, p => OFF_GROUP[p.cat]).map(g => <optgroup key={g.k} label={g.k}>{g.list.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
+            </select>
+          </label>
+          <label className="pick def">Defense
+            <select id="pick-defense" value={def.id} onChange={e => onChange(off.id, e.target.value)}>
+              {groups(DEFPLAYS, p => p.kind).map(g => <optgroup key={g.k} label={g.k}>{g.list.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
+            </select>
+          </label>
+        </div>
+        {variants.length > 0 && (
+          <div className="variants" role="group" aria-label="What the quarterback does">
+            {variants.map(v => <button key={v.id} aria-pressed={v.id === variant} onClick={() => setVariant(v.id)}>{v.label}</button>)}
           </div>
         )}
         <div className="field">
           <Field
-            label={`${play.name} on a football field, seen from above. Each step is explained in the text.`}
-            scene={{ sim, spec, look, t, focus: beats[cur].focus ?? [], selected, lines, labels: true }}
+            label={`${off.name} against ${def.name} on a football field, seen from above. Each step is explained in the text.`}
+            scene={{ sim, spec, t, focus: beats[cur].focus ?? [], selected, lines }}
             onPick={id => { setPlaying(false); setSelected(id === selected ? null : id) }}
           />
           {t >= sim.events.end - 1e-6 && <p className="result" role="status">{resultText(sim)}</p>}
@@ -136,11 +145,11 @@ export function Viewer({ play, team }: { play: Play; team: Team | null }) {
             <p className="count">Step {cur + 1} of {beats.length}</p>
             <h2>{beats[cur].title}</h2>
             <p>{beats[cur].text}</p>
-            <p className={cur === 0 ? 'hint first' : 'hint'}>Tap any player to see their job.</p>
+            <p className={cur === 0 ? 'hint first' : 'hint'}>Red is the offense, blue is the defense. Tap any player to see their job.</p>
           </section>
         )}
         <ol className="steps">
-          {beats.map((b, i) => <li key={i}><button aria-current={i === cur ? 'step' : undefined} onClick={() => jump(i)}>{b.title}</button></li>)}
+          {beats.map((b, i) => <li key={i}><button aria-current={i === cur ? 'step' : undefined} onClick={() => jump(i)}>{mode === 'open' && i === beats.length - 1 && t < b.t - 1e-6 ? 'The result' : b.title}</button></li>)}
         </ol>
         <div className="toggles">
           <label><input id="guided" type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} />Pause at each step</label>
@@ -148,9 +157,32 @@ export function Viewer({ play, team }: { play: Play; team: Team | null }) {
         </div>
         <dl className="setup">
           <div><dt>Offense</dt><dd>{formation.name}<span>{formation.personnel}</span></dd></div>
-          <div><dt>Defense</dt><dd>{call.name}</dd></div>
+          <div><dt>Matchup</dt><dd>{mode === 'offense' ? 'Offense has the edge' : mode === 'defense' ? 'Defense has the edge' : 'Anything goes'}<span>{call.front === 'odd' ? '3-4 front' : call.front === 'base' ? '4-3 front' : call.front === 'mug' ? 'Linebackers on the line' : 'Five defensive backs'}</span></dd></div>
         </dl>
       </div>
     </div>
+  )
+}
+
+/** One play against all fifteen defenses. Tapping a row switches to it. */
+export function Compare({ off, def, onChange }: { off: OffPlay; def: DefPlay; onChange: (off: string, def: string) => void }) {
+  const rows = useMemo(() => DEFPLAYS.map(d => ({ d, sim: matchup(off, d, off.variants?.[0].id).sim })).sort((a, b) => scoreOf(b.sim) - scoreOf(a.sim)), [off])
+  return (
+    <section className="compare">
+      <h2>{off.name} against every defense</h2>
+      <p className="lede">Best to worst for the offense. Tap one to watch it.</p>
+      <ul>
+        {rows.map(({ d, sim }) => {
+          const y = scoreOf(sim), bad = y <= 0
+          return (
+            <li key={d.id}><button aria-pressed={d.id === def.id} onClick={() => onChange(off.id, d.id)}>
+              <span>{d.name}</span>
+              <span className="track"><i className={bad ? 'bad' : ''} style={{ width: `${Math.max(2, Math.min(100, (Math.abs(y) / 40) * 100))}%` }} /></span>
+              <span>{resultText(sim)}</span>
+            </button></li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

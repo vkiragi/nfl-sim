@@ -39,25 +39,11 @@ a { color: inherit }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, #06200ee6) }
 .hero .wrap { position: relative; z-index: 1; width: 100%; padding-block: 24px }
-.hero h1 { font-size: clamp(40px, 7vw, 68px); max-width: 15ch }
+.hero h1 { font-size: clamp(38px, 6vw, 62px); max-width: 17ch; margin-bottom: 14px }
 .hero p { font-size: 18px; margin-block: 8px 14px }
 .chip { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; border-radius: 22px; background: #fff; color: #121614; font-weight: 600; text-decoration: none; font-size: 16px }
 
-.conf { margin-top: 22px }
-.conf h3 { font-size: 24px }
-.divs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 8px }
-.divs h4 { font-size: 15px; font-weight: 600; color: var(--soft); margin-bottom: 6px }
-.divs ul { display: grid; gap: 8px }
-.divs a { display: block; padding: 11px 14px 12px; border-radius: 8px; border-bottom: 5px solid; color: #fff; text-decoration: none; font: 700 25px/1 var(--head); transition: transform .15s }
-.divs a:hover { transform: translateY(-2px) }
-.divs span, .team span { display: block; font: 600 15px/1.25 Barlow, system-ui, sans-serif }
-
-.team { color: #fff; border-bottom: 8px solid; padding-block: 34px 22px }
-.team h1 { font-size: clamp(52px, 11vw, 96px); line-height: .92 }
-.team span { font-size: 20px; margin-bottom: 4px }
-.style { display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
-.style p { font-size: 18px; margin-block: 6px }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 28px 0 }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 }
 .tabs button, .who button, .speeds button { min-height: 44px; padding-inline: 16px; border-radius: 22px; background: var(--panel); font-weight: 600; font-size: 16px }
 [aria-pressed="true"]:is(.tabs button, .who button, .speeds button) { background: var(--go); color: var(--go-ink) }
 .page > h2, .page > section > h2 { margin-top: 32px }
@@ -68,11 +54,25 @@ a { color: inherit }
 .card p { font-size: 16px; line-height: 1.4; margin-top: 6px }
 .art { display: block; width: 100%; aspect-ratio: 54 / 31 }
 
-.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: -14px; font-weight: 600; text-decoration: none }
 .viewer { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); gap: 28px; margin-top: 18px; align-items: start }
 .field { position: relative; border-radius: 10px; overflow: hidden; background: #2f7a3a }
 .field canvas { display: block; width: 100%; height: clamp(360px, 58vh, 640px); touch-action: manipulation }
 .result { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); background: #fff; color: #121614; font: 700 28px/1 var(--head); padding: 10px 20px 12px; border-radius: 6px; white-space: nowrap }
+.playpage h1 span { color: var(--soft) }
+.pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px }
+.pick { font-size: 14px; font-weight: 600; color: var(--soft) }
+.pick select { display: block; width: 100%; min-height: 48px; margin-top: 2px; padding: 0 34px 0 14px; border: 0; border-radius: 8px; color: #fff; font: 700 21px/1.1 var(--head); text-overflow: ellipsis; appearance: none; cursor: pointer; background: var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center / 12px }
+.pick option, .pick optgroup { background: var(--bg); color: var(--ink); font-family: Barlow, system-ui, sans-serif }
+.off { --c: #c4122f } .def { --c: #123a8c }
+.compare { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line) }
+.page > .compare > h2 { margin-top: 0 }
+.compare ul { margin-top: 12px }
+.compare button { display: grid; grid-template-columns: 200px minmax(0, 1fr) 170px; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 4px 10px; text-align: left; border-radius: 6px; font-weight: 600; font-size: 16px }
+.compare button:hover { background: var(--panel) }
+.compare [aria-pressed="true"], .compare [aria-pressed="true"]:hover { background: var(--mark); color: #121614 }
+.track i { display: block; height: 14px; border-radius: 3px; background: #c4122f }
+.track .bad { background: light-dark(#123a8c, #5f8df0) }
+[aria-pressed="true"] .track .bad { background: #123a8c }
 .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px }
 .variants button { min-height: 48px; padding: 6px 12px; border-radius: 8px; background: var(--panel); font-weight: 600; font-size: 16px; line-height: 1.2 }
 .variants [aria-pressed="true"] { background: var(--mark); color: #121614 }
@@ -108,13 +108,6 @@ button:disabled { opacity: .35; cursor: default }
 .setup span { display: block; font-size: 14px; font-weight: 400; color: var(--soft) }
 .explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line) }
 .explain p { margin-top: 8px }
-.users ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
-.users a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border-radius: 22px; background: var(--panel); text-decoration: none; font-weight: 600; font-size: 16px }
-.users i { width: 16px; height: 16px; border-radius: 50%; border: 3px solid }
-.near { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px }
-.near a { padding: 14px 16px; border-radius: 10px; background: var(--panel); text-decoration: none; font: 700 22px/1.1 var(--head) }
-.near a:last-child { text-align: right }
-.near small { display: block; font: 400 14px/1.5 Barlow, system-ui, sans-serif }
 .finder { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px }
 .finder input { flex: 1 1 220px; min-height: 44px; padding-inline: 16px; border-radius: 22px; border: 1px solid var(--soft); background: var(--bg) }
 .empty { margin-top: 32px }
@@ -126,16 +119,17 @@ footer { border-top: 1px solid var(--line); padding: 24px max(16px, 3vw) 40px; c
 footer p { max-width: 1192px; margin-inline: auto }
 
 @media (max-width: 860px) {
-  .divs { grid-template-columns: 1fr 1fr }
   .viewer { grid-template-columns: minmax(0, 1fr); gap: 16px }
   .field canvas { height: clamp(300px, 43vh, 480px) }
   /* Step text sits right under the field, above the controls. */
   .stage, .lesson { display: contents }
   .viewer { display: flex; flex-direction: column; align-items: stretch; gap: 0 }
-  .variants { order: 0 } .field { order: 1 } .now { order: 2; margin-top: 14px } .scrub { order: 3 } .controls { order: 4 }
+  .pickers { order: -1 } .variants { order: 0 } .field { order: 1 } .now { order: 2; margin-top: 14px } .scrub { order: 3 } .controls { order: 4 }
   .steps { order: 5 } .toggles { order: 6 } .setup { order: 7 } .who { order: 5 } .lesson > .hint { order: 6 }
-  .playpage { padding-top: 18px }
-  .playpage .lede { margin-top: 2px }
+  .playpage { padding-top: 14px }
+  .playpage h1 { font-size: 30px }
+  .viewer { margin-top: 8px }
+  .playpage .field canvas { height: clamp(290px, 41vh, 480px) }
   .now { min-height: 136px }
   .now h2 { font-size: 27px; margin-block: 0 4px }
   .now p { font-size: 17px; line-height: 1.4 }
@@ -143,13 +137,14 @@ footer p { max-width: 1192px; margin-inline: auto }
   .now .hint { margin-top: 4px }
 }
 @media (max-width: 560px) {
-  .style { grid-template-columns: 1fr; gap: 18px }
   .field { margin-inline: -16px; border-radius: 0 }
   .bar a { padding-inline: 8px }
-  .divs { gap: 16px 12px }
   .cards { grid-template-columns: minmax(0, 1fr) }
   .controls .go { flex: 1; min-width: 150px }
+  .compare button { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding-block: 8px }
+  .track { order: 3; grid-column: 1 / -1 }
+  .track i { height: 8px }
   .speeds { width: 100%; margin: 0 }
   .speeds button { flex: 1 }
 }
-@media (prefers-reduced-motion: reduce) { .card, .divs a { transition: none } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none } }

@@ -120,4 +120,6 @@ export interface Sim {
   /** Distance to the nearest defender when the ball is caught. */
   separation: number | null
   tackler: PlayerId | null
+  /** Who the quarterback threw to, if anyone. */
+  target: OffId | null
 }

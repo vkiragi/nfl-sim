@@ -1,7 +1,7 @@
 # NFL playbook simulator
 
-An educational app that shows how all 32 NFL teams play. Pick a team, choose a run, run-pass option, pass or
-defensive play, and watch it on a top-down field with step-by-step explanations for new and casual fans.
+An educational app for new and casual fans. Pick any offensive play and any defense, then watch them face off on a
+top-down field with step-by-step explanations.
 
 ## Run it
 
@@ -16,19 +16,20 @@ npm run build    # type-checks, then writes one self-contained dist/index.html
 
 - `src/engine/sim.ts` is a deterministic simulator. It runs a play at 30 frames a second (blocking, routes, man and
   zone coverage, pursuit, ball flight) and records every frame, so pausing and scrubbing are exact.
-- `src/data/` holds the content: formations, defensive calls, plays with teaching steps, and team playbooks.
+- `src/data/` holds the content: formations, defensive calls and plays with teaching steps. `plays.ts` pairs an offense with a
+  defense and writes the explanation for pairings that have no lesson of their own.
 - `src/ui/` is the React app. `field.ts` draws the canvas field; `PlayArt.tsx` draws the play cards.
 
-Plays run as designed: each one shows the situation it is meant to beat. Tests check that every play ends with the
-result its text describes, that every step falls inside the play, and that every team has a full playbook.
+Each play has a written lesson against one defense, set up to show why it works. Every other pairing is simulated
+freely: the quarterback looks for the open receiver, unblocked rushers can get a sack, and covered throws can be broken
+up or intercepted. Tests check that lessons end with the result they describe and that all pairings run cleanly.
+`REPORT=1 npm test` writes a table of every result to `/tmp/matrix.txt`.
 
 ## Add a play
 
-Add an entry to `runs.ts`, `rpos.ts`, `passes.ts` or `defplays.ts`, add its id to at least one team in `teams.ts`,
-and run `npm test`.
+Add an entry to `runs.ts`, `rpos.ts`, `passes.ts` or `defplays.ts` and run `npm test`.
 
 ## About the content
 
-Real playbooks are private. These are common football plays matched to each team's publicly reported 2026 style.
-Coaching staffs were checked in December 2026 and will need updating as they change. This project is not connected
-to the NFL or its teams.
+These are teaching versions of common football plays, and the simulation is simplified. This project is not connected to
+the NFL or its teams.
