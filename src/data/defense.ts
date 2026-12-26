@@ -1,0 +1,26 @@
+import type { Assign, DefCall, OffId } from '../engine/types'
+
+const rush: Assign = { k: 'rush' }
+const man = (on: OffId): Assign => ({ k: 'man', on })
+const zone = (name: string, x: number, y: number, r = 6): Assign => ({ k: 'zone', name, x, y, r })
+const deep = (name: string, x: number, y = 17): Assign => ({ k: 'deep', name, x, y })
+const four = { E1: rush, T1: rush, T2: rush, E2: rush }
+
+export const CALLS: Record<string, DefCall> = {
+  cover1: { name: 'Cover 1', front: 'nickel', assign: { ...four, C1: man('X'), C2: man('Z'), N: man('H'), SS: man('TE'), M: man('RB'), W: zone('the short middle', -1, 7, 5), FS: deep('the deep middle', 0, 18) } },
+  cover2: { name: 'Cover 2', front: 'nickel', assign: { ...four, C1: zone('the left flat', -20, 6), C2: zone('the right flat', 20, 6), W: zone('the left hook', -8, 9), M: zone('the middle', 0, 10), N: zone('the right hook', 8, 9), FS: deep('the left deep half', -12), SS: deep('the right deep half', 12) } },
+  tampa2: { name: 'Tampa 2', front: 'nickel', assign: { ...four, C1: zone('the left flat', -20, 6), C2: zone('the right flat', 20, 6), W: zone('the left hook', -7, 9), M: zone('the deep middle hole', 0, 17, 6), N: zone('the right hook', 7, 9), FS: deep('the left deep half', -12), SS: deep('the right deep half', 12) } },
+  cover3: { name: 'Cover 3', front: 'nickel', assign: { ...four, C1: deep('the left deep third', -18, 14), C2: deep('the right deep third', 18, 14), FS: deep('the deep middle third', 0, 18), N: zone('the left curl and flat', -13, 7), SS: zone('the right curl and flat', 13, 7), W: zone('the left hook', -4, 9), M: zone('the right hook', 4, 9) } },
+  cover3base: { name: 'Cover 3', front: 'base', assign: { ...four, C1: deep('the left deep third', -18, 14), C2: deep('the right deep third', 18, 14), FS: deep('the deep middle third', 0, 18), W: zone('the left curl and flat', -11, 7), N: zone('the right curl and flat', 11, 7), M: zone('the middle hook', 0, 9), SS: zone('the right hook', 6, 9) } },
+  odd3: { name: '3-4 Cover 3', front: 'odd', assign: { ...four, N: rush, E1: zone('the left flat', -11, 6), C1: deep('the left deep third', -18, 14), C2: deep('the right deep third', 18, 14), FS: deep('the deep middle third', 0, 18), W: zone('the left hook', -4, 9), M: zone('the right hook', 4, 9), SS: zone('the right flat', 12, 7) } },
+  quarters: { name: 'Quarters (Cover 4)', front: 'nickel', assign: { ...four, C1: deep('the left outside quarter', -19, 13), C2: deep('the right outside quarter', 19, 13), FS: deep('the left inside quarter', -6, 14), SS: deep('the right inside quarter', 6, 14), N: zone('the left curl and flat', -11, 7), W: zone('the middle', 0, 9), M: zone('the right curl and flat', 10, 7) } },
+  cover6: { name: 'Cover 6', front: 'nickel', assign: { ...four, C1: zone('the left flat', -20, 6), FS: deep('the left deep half', -13), SS: deep('the right inside quarter', 5, 14), C2: deep('the right outside quarter', 19, 13), N: zone('the right curl and flat', 12, 7), W: zone('the left hook', -7, 9), M: zone('the middle', 2, 9) } },
+  man2: { name: '2-Man Under', front: 'nickel', assign: { ...four, C1: man('X'), C2: man('Z'), N: man('H'), W: man('RB'), M: man('TE'), FS: deep('the left deep half', -12), SS: deep('the right deep half', 12) } },
+  cover0: { name: 'Cover 0 Blitz', front: 'mug', assign: { ...four, W: rush, M: rush, C1: man('X'), C2: man('Z'), N: man('H'), SS: man('TE'), FS: man('RB') } },
+  mugdrop: { name: 'Double A-Gap Drop', front: 'mug', assign: { ...four, W: rush, M: zone('the short middle', 0, 9), E1: zone('the left hook', -7, 6), N: rush, C1: deep('the left deep third', -18, 14), C2: deep('the right deep third', 18, 14), FS: deep('the deep middle third', 0, 18), SS: zone('the right curl and flat', 11, 8) } },
+  firezone: { name: 'Fire Zone', front: 'nickel', assign: { E1: zone('the left hook', -7, 6), T1: rush, T2: rush, E2: rush, M: rush, W: zone('the middle', -1, 9), N: { k: 'rush' }, C1: deep('the left deep third', -18, 14), C2: deep('the right deep third', 18, 14), FS: deep('the deep middle third', 0, 18), SS: zone('the right curl and flat', 10, 8) } },
+  cornerblitz: { name: 'Nickel Blitz', front: 'nickel', assign: { ...four, N: { k: 'rush', delay: 0.05 }, C1: man('X'), C2: man('Z'), FS: man('H'), SS: man('TE'), M: man('RB'), W: zone('the short middle', 0, 7, 5) }, spots: { FS: [-9, 11] } },
+  spy: { name: 'Cover 1 QB Spy', front: 'nickel', assign: { ...four, C1: man('X'), C2: man('Z'), N: man('H'), SS: man('TE'), W: man('RB'), M: { k: 'spy' }, FS: deep('the deep middle', 0, 18) } },
+  stunt: { name: 'Tackle-End Twist', front: 'nickel', assign: { E1: rush, T1: rush, T2: { k: 'rush', via: [[5.5, 0.2]] }, E2: { k: 'rush', via: [[4.5, 1.6], [1.4, 0.6]], delay: 0.25 }, C1: man('X'), C2: man('Z'), N: man('H'), SS: man('TE'), M: man('RB'), W: zone('the short middle', -1, 7, 5), FS: deep('the deep middle', 0, 18) } },
+  runblitz: { name: 'Base 4-3 Run Blitz', front: 'base', assign: { ...four, N: rush, M: { k: 'rush' }, W: zone('the left hook', -5, 6), SS: zone('the right hook', 6, 6), C1: deep('the left deep third', -18, 13), C2: deep('the right deep third', 18, 13), FS: deep('the deep middle third', 0, 15) }, spots: { SS: [7.5, 6] } },
+}
